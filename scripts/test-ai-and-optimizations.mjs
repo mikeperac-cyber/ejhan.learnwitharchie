@@ -57,11 +57,49 @@ function test(name, fn) {
 async function run() {
   const originalFetch = globalThis.fetch;
   const originalApiKey = process.env.DEEPSEEK_API_KEY;
+  const originalSupabaseEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  };
   let fetchCalls = [];
+
+  // Dummy server-only credentials so the budget guard + persisted cache paths
+  // activate; all Supabase REST traffic is intercepted by the mock fetch below.
+  process.env.SUPABASE_URL = 'https://test.supabase.co';
+  process.env.SUPABASE_ANON_KEY = 'test-anon-key';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+
+  const jsonResponse = (body, status = 200) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    async json() {
+      return body;
+    },
+    async text() {
+      return typeof body === 'string' ? body : JSON.stringify(body);
+    },
+  });
 
   const installMockFetch = () => {
     fetchCalls = [];
     globalThis.fetch = async (url, init) => {
+      const urlStr = String(url);
+
+      // Supabase REST: budget RPCs always succeed; cache table stays empty.
+      if (urlStr.includes('/rest/v1/')) {
+        if (urlStr.includes('/rpc/reserve_ai_budget') ||
+            urlStr.includes('/rpc/settle_ai_budget') ||
+            urlStr.includes('/rpc/release_ai_budget')) {
+          return jsonResponse(true);
+        }
+        if (urlStr.includes('/ai_response_cache') && (init?.method || 'GET') === 'GET') {
+          return jsonResponse([]);
+        }
+        return jsonResponse([], 201);
+      }
+
+      // Provider chat completion calls
       const parsedBody = JSON.parse(init.body);
       fetchCalls.push({ url, headers: init.headers, body: parsedBody });
       const sys = parsedBody.messages?.[0]?.content || '';
@@ -238,13 +276,13 @@ async function run() {
       const ipA = '203.0.113.10';
       const ipB = '203.0.113.99';
       for (let i = 0; i < 30; i++) {
-        const allowed = checkDebriefRateLimit(baseNow + i * 10, ipA);
+        const allowed = checkDebriefRateLimit(baseNow + i * 10, ipA, 'premium');
         assert.equal(allowed, true, `Request ${i + 1} for ipA should be allowed`);
       }
-      const blocked = checkDebriefRateLimit(baseNow + 500, ipA);
+      const blocked = checkDebriefRateLimit(baseNow + 500, ipA, 'premium');
       assert.equal(blocked, false, '31st request within 60s for ipA must be rate-limited');
 
-      const otherIpAllowed = checkDebriefRateLimit(baseNow + 500, ipB);
+      const otherIpAllowed = checkDebriefRateLimit(baseNow + 500, ipB, 'premium');
       assert.equal(otherIpAllowed, true, 'ipB must not be affected by ipA rate limit');
     });
 
@@ -528,15 +566,16 @@ async function run() {
         buildStudentTelemetry,
       } = routerMod;
 
-      assert.equal(getAiEnergy(), MAX_DAILY_AI_ENERGY);
-      assert.equal(MAX_DAILY_AI_ENERGY, 20, 'Daily AI energy cap must be 20');
-      assert.equal(consumeAiEnergy(8), true);
-      assert.equal(getAiEnergy(), 12);
-      assert.equal(rechargeAiEnergy(3), 15);
-      assert.equal(rechargeAiEnergy(50), MAX_DAILY_AI_ENERGY, 'Energy must cap at MAX_DAILY_AI_ENERGY');
+      // Tier system: free tier allows 10 AI requests/day (localStorage counter).
+      assert.equal(getAiEnergy(), 10, 'Free tier daily AI energy must be 10');
+      assert.equal(consumeAiEnergy(1), true);
+      assert.equal(getAiEnergy(), 9);
+      // SM-2/Pomodoro recharge reduces today's usage count (floor 0, cap = tier limit)
+      assert.equal(rechargeAiEnergy(3), 10);
+      assert.equal(rechargeAiEnergy(50), 10, 'Energy must cap at the free tier daily limit');
 
       // Turkish locale uppercase 'I' in 'SAYILARI AÇIKLA' must hit pre-cached response
-      const trCached = routerMod.getCachedAiResponse('unused_key', '  ÜSLÜ SAYILARI AÇIKLA ');
+      const trCached = await routerMod.getCachedAiResponse('unused_key', '  ÜSLÜ SAYILARI AÇIKLA ');
       assert.ok(trCached && trCached.includes('tekrarlı çarpımın'), 'Turkish uppercase I must lowercase to ı and hit pre-cached response');
 
       // Static Socratic hint must NOT leak the correctAnswerText
@@ -720,18 +759,18 @@ async function run() {
       const plannerMod = await viteServer.ssrLoadModule('/src/lib/plannerStore.ts');
       const studyMod = await viteServer.ssrLoadModule('/src/lib/studyStore.ts');
 
-      // Drain 10 energy -> 10 remaining
-      assert.equal(routerMod.getAiEnergy(), 20);
-      assert.equal(routerMod.consumeAiEnergy(10), true);
+      // Free tier starts with 10 daily AI energy
+      assert.equal(routerMod.getAiEnergy(), 10);
+      assert.equal(routerMod.consumeAiEnergy(1), true);
+      assert.equal(routerMod.getAiEnergy(), 9);
+
+      // SM-2 review recharges +3⚡ -> back to 10 (count floored at 0)
+      studyMod.recordReview('ayt-mat-turev', 4);
       assert.equal(routerMod.getAiEnergy(), 10);
 
-      // SM-2 review recharges +3⚡ -> 13
-      studyMod.recordReview('ayt-mat-turev', 4);
-      assert.equal(routerMod.getAiEnergy(), 13);
-
-      // Pomodoro completion recharges +5⚡ -> 18 AND enqueues a 'timer' mutation
+      // Pomodoro completion recharges +5⚡ -> stays at 10 AND enqueues a 'timer' mutation
       plannerMod.recordPomodoroCompletion(25);
-      assert.equal(routerMod.getAiEnergy(), 18);
+      assert.equal(routerMod.getAiEnergy(), 10);
 
       // Wait briefly for async enqueueMutation calls from recordReview & recordPomodoroCompletion
       await new Promise((r) => setTimeout(r, 30));
@@ -760,6 +799,13 @@ async function run() {
       delete process.env.DEEPSEEK_API_KEY;
     } else {
       process.env.DEEPSEEK_API_KEY = originalApiKey;
+    }
+    for (const [key, value] of Object.entries(originalSupabaseEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
   }
 }

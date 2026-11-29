@@ -11,6 +11,7 @@ import { getSocraticMode, type SocraticModeKey } from './feynmanEngine';
 import { DEFAULT_MIND_FLOW_DATA, type MindFlowData } from '../components/MindFlowView';
 import {
   getRemainingAiEnergy,
+  rechargeTierEnergy,
   recordAiRequest,
 } from './userTier';
 import {
@@ -75,10 +76,9 @@ export function consumeAiEnergy(_amount = 1): boolean {
   return recordAiRequest();
 }
 
-// Legacy function for backward compatibility
-export function rechargeAiEnergy(_amount = 3): number {
-  // Recharge now handled by userTier system
-  return getRemainingAiEnergy();
+// Recharge via Pomodoro/SM-2 rewards, handled by the tier usage counter.
+export function rechargeAiEnergy(amount = 3): number {
+  return rechargeTierEnergy(amount);
 }
 
 /**

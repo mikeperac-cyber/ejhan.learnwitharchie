@@ -12,7 +12,6 @@ import {
   consumeAiEnergy,
   getAiEnergy,
   getCachedAiResponse,
-  MAX_DAILY_AI_ENERGY,
   normalizeCacheKey,
   setCachedAiResponse,
 } from '../lib/aiRouter';
@@ -38,6 +37,7 @@ import { addToSemanticCache, findSemanticCacheHit } from '../lib/semanticCache';
 import { ArchieMascot } from './ArchieMascot';
 import { Whiteboard } from './Whiteboard';
 import { getAiAuthorizationHeader } from '../lib/supabase';
+import { getTierLimits } from '../lib/userTier';
 
 type TeacherMode = 'socratic_tutor' | 'feynman_student';
 
@@ -129,6 +129,7 @@ export function AiTeacherView(): ReactElement {
   const [socraticModeKey, setSocraticModeKey] = useState<SocraticModeKey>(() => getSocraticMode());
   const [oysters, setOysters] = useState<number>(() => getOysters());
   const [aiEnergy, setAiEnergy] = useState<number>(() => getAiEnergy());
+  const energyCap = getTierLimits().dailyAiEnergy;
   const [showWhiteboard, setShowWhiteboard] = useState<boolean>(false);
   const [showWrongBookModal, setShowWrongBookModal] = useState<boolean>(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
@@ -365,7 +366,7 @@ export function AiTeacherView(): ReactElement {
       const zeroEnergyReply =
         teacherMode === 'feynman_student' && feynmanBreakdown
           ? `${feynmanBreakdown.localCoachFeedback} (Not: Günlük AI enerjin doldu; Pomodoro tamamlayarak +5⚡ veya SM-2 tekrarı yaparak +3⚡ enerji kazanabilirsin!)`
-          : `Günlük derin AI enerjin (0/${MAX_DAILY_AI_ENERGY}⚡) tamamlandı! Planlayıcıda 1 Pomodoro bitirerek (+5⚡) veya Çalışma ekranında SM-2 tekrarı yaparak (+3⚡) enerjini anında doldurabilirsin. Şimdi ${activeTopicLabel} konusunda bu soruyu çözmek için hangi temel formülü veya tanımı kullanırdın?`;
+          : `Günlük derin AI enerjin (0/${energyCap}⚡) tamamlandı! Planlayıcıda 1 Pomodoro bitirerek (+5⚡) veya Çalışma ekranında SM-2 tekrarı yaparak (+3⚡) enerjini anında doldurabilirsin. Şimdi ${activeTopicLabel} konusunda bu soruyu çözmek için hangi temel formülü veya tanımı kullanırdın?`;
       const archieMsg: ChatMessage = {
         id: nextMsgId(),
         sender: 'archie',
@@ -480,7 +481,7 @@ export function AiTeacherView(): ReactElement {
               fontWeight: 700,
             }}
           >
-            ⚡ {aiEnergy}/{MAX_DAILY_AI_ENERGY} Enerji
+            ⚡ {aiEnergy}/{energyCap} Enerji
           </span>
           <span
             title="Feynman anlatımlarından kazanılan İstiridye"

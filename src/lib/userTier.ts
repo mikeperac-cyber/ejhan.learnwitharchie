@@ -123,6 +123,21 @@ export function recordAiRequest(): boolean {
 }
 
 /**
+ * Recharge AI energy by reducing today's usage count (SM-2 reviews, Pomodoros).
+ * Returns the new remaining energy. Count never drops below 0 and can never
+ * exceed the tier's dailyAiEnergy cap.
+ */
+export function rechargeTierEnergy(amount: number): number {
+  const usage = getDailyUsage();
+  const next = {
+    date: usage.date,
+    count: Math.max(0, usage.count - Math.max(0, Math.floor(amount))),
+  };
+  safeWrite(TIER_DAILY_USAGE_KEY, JSON.stringify(next));
+  return getRemainingAiEnergy();
+}
+
+/**
  * Get remaining AI energy for the current tier
  */
 export function getRemainingAiEnergy(): number {
