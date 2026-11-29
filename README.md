@@ -1,6 +1,12 @@
 # Learn with Archie
 
+[![CI](https://github.com/mikeperac-cyber/ejhan.learnwitharchie/actions/workflows/ci.yml/badge.svg)](https://github.com/mikeperac-cyber/ejhan.learnwitharchie/actions/workflows/ci.yml)
+
 Portfolio-grade YKS (TYT/AYT) preparation platform built with React 18, TypeScript, Vite, Supabase, and IndexedDB.
+
+Every year, hundreds of thousands of Turkish students prepare for the university entrance exam (YKS) — TYT and AYT — across ten subjects with thousands of interdependent topics. Learn with Archie is an adaptive study platform that turns that overwhelming curriculum into a personalized, mastery-driven learning path, powered by a cost-engineered AI tutoring layer that keeps free-tier usage sustainable.
+
+**Live demo:** _add your deployed URL here_
 
 ## Migration Policy (2026-09-19)
 
@@ -78,6 +84,7 @@ All AI features are designed so that **most interactions never reach a paid LLM*
 ## Testing
 
 ```bash
+npm test                                     # Full suite: AI pipeline tests + ecosystem tests
 node scripts/test-ai-and-optimizations.mjs   # 15 deep verification tests (API modes, caching, engines, sync queue)
 node scripts/test-ecosystem.mjs              # Creature/ecosystem state-machine tests
 npm run audit:curriculum                     # Vanilla vs canonical curriculum drift check

@@ -28,6 +28,9 @@ jobs:
       - name: Curriculum sync check (vanilla vs canonical)
         run: npm run audit:curriculum
 
+      - name: Test suite (AI pipeline + ecosystem)
+        run: npm test
+
       # Build the React/TS app to catch build-time regressions in src/.
       - name: Build React app
         run: npm run build:react
