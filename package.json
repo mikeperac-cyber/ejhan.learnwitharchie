@@ -17,7 +17,7 @@
     "analyze": "node scripts/analyze-build.mjs",
     "audit:assets": "node scripts/audit-assets.cjs",
     "audit:curriculum": "node scripts/check-curriculum-sync.cjs",
-    "test": "node scripts/test-ai-and-optimizations.mjs && node scripts/test-ecosystem.mjs"
+    "test": "node scripts/test-ai-and-optimizations.mjs && node scripts/test-ecosystem.mjs && node scripts/test-content.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

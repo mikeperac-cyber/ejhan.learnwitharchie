@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node scripts/vercel-static-build.cjs",
-  "installCommand": "echo 'static site - kurulum yok'",
+  "buildCommand": "npm run build:react",
+  "installCommand": "npm ci",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "functions": {
