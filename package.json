@@ -1,0 +1,42 @@
+{
+  "name": "learn-with-archie",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:react": "tsc --noEmit && vite build --mode production",
+    "build:static": "node scripts/vercel-static-build.cjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "analyze": "node scripts/analyze-build.mjs",
+    "audit:assets": "node scripts/audit-assets.cjs",
+    "audit:curriculum": "node scripts/check-curriculum-sync.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "chart.js": "^4.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@typescript-eslint/eslint-plugin": "^8.71.2",
+    "@typescript-eslint/parser": "^8.71.2",
+    "@vitejs/plugin-react": "^4.3.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.9.10",
+    "rollup-plugin-visualizer": "^7.1.1",
+    "terser": "^5.51.2",
+    "typescript": "^5.5.3",
+    "vite": "^5.3.4"
+  }
+}

@@ -1,0 +1,200 @@
+# Learn with Archie
+
+Portfolio-grade YKS (TYT/AYT) preparation platform built with React 18, TypeScript, Vite, Supabase, and IndexedDB.
+
+## Migration Policy (2026-09-19)
+
+The repository contains two parallel applications. The canonical codebase is **`src/` (React 18 + TypeScript)**.
+
+| Layer | Files | Status |
+|---|---|---|
+| Vanilla JS (production) | `index.html`, `script.js`, `styles.css`, `quiz-whiteboard.js` | ❄️ **FROZEN** — kept deployable; critical bug fixes only, no new features |
+| React + TS (canonical) | `src/` | ✅ Active development target |
+
+### Single source of truth for data
+
+| Data | Canonical source | Consumers |
+|---|---|---|
+| Curriculum (topics, prerequisites, difficulty) | `src/data/curriculum.ts` | React app; vanilla `curriculum-data.js` is verified against it by `npm run audit:curriculum` |
+
+Rules:
+1. Do not add features to `script.js` / `index.html`; port them to `src/` instead.
+2. Curriculum changes go into `src/data/curriculum.ts` only; run `npm run audit:curriculum` to detect drift with the frozen vanilla copy.
+
+## Tech Stack
+
+- **React 18+** with TypeScript
+- **Vite** build tooling
+- **Supabase** for authentication and PostgreSQL database
+- **IndexedDB** for offline-first local storage
+- **Deep Marine** design system
+
+## Features
+
+### 1. Curriculum DAG Engine (`src/lib/dagEngine.ts`)
+- Models TYT/AYT subject relationships as a Directed Acyclic Graph
+- `findRootWeakness()` uses DFS to trace backward and isolate unmastered prerequisite nodes when quiz accuracy drops below 50%
+- `getMasteryPath()` returns the ordered prerequisite chain for any topic
+
+### 2. Bayesian Knowledge Tracing (`src/lib/bktEngine.ts`)
+- Probabilistic model estimating true subject mastery P(Lt)
+- Standard BKT parameters: P(L0), P(T), P(S), P(G)
+- `calculateMastery()` updates mastery state after each quiz attempt
+
+### 3. SM-2 Spaced Repetition (`src/lib/sm2Engine.ts`)
+- SM-2 algorithm with quality ratings 0-5
+- Dynamic Easiness Factor (EF) adjustment
+- Calculates review intervals and target dates
+
+### 4. State-Driven Mascot (`src/components/ArchieMascot.tsx`)
+- SVG-based Archie mascot with 4 states: `idle`, `focus`, `success`, `warning`
+- Animations for each state (breathe, pulse, bounce, shake)
+
+### 5. ÖSYM Score Prediction (`src/lib/osymScoreEngine.ts`)
+- Net score calculation: `Net = Correct - Incorrect / 4`
+- Z-score computation against historical national statistics
+- Percentile estimation using Gaussian error function (`erf`)
+
+### 6. Offline-First Sync Queue (`src/lib/syncQueue.ts`)
+- Writes study sessions, timer results, and topic attempts to IndexedDB first
+- `online` event listener flushes local mutations to Supabase in batch
+
+### 7. Supabase Authentication (`src/lib/supabase.ts`, `src/components/SignUpView.tsx`)
+- Email/password sign-up and sign-in
+- Session persistence in `App.tsx`
+- PostgreSQL RLS-compatible database client
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+
+### Installation
+
+```bash
+cd learn-with-Archie
+npm install
+```
+
+### Environment Setup
+
+1. Copy `.env.example` to `.env`
+2. Fill in your Supabase project credentials:
+
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+### Supabase Database Setup
+
+Run the SQL in `supabase/schema.sql` in your Supabase SQL editor to create the `profiles` table with RLS policies.
+
+### Development
+
+```bash
+npm run dev
+```
+
+### Type Checking
+
+```bash
+npm run typecheck
+```
+
+### Lint & Format
+
+```bash
+npm run lint       # ESLint (scoped to src/)
+npm run format     # Prettier write
+npm run format:check
+```
+
+### Production Build
+
+There are **two** build targets, matching the dual-app architecture above:
+
+```bash
+npm run build:react   # TypeScript gate + optimized Vite build of the React app → dist/index.html
+npm run build:static  # The frozen vanilla app, exactly as Vercel deploys it (scripts/vercel-static-build.cjs)
+npm run build         # Alias for the React build with a pre-build type gate
+```
+
+- **`build:react`** builds the React app from a dedicated entry, `index.react.html`
+  (a React-only page kept separate from the frozen vanilla `index.html`). It runs
+  `tsc --noEmit` first, so a type error blocks the build. Output goes to
+  `dist/index.html`. Vite's `build.rollupOptions.input` is switched to this entry
+  **only during `vite build`**; `npm run dev` still serves the root `index.html`.
+- **`build:static`** is what Vercel currently runs (`vercel.json` →
+  `node scripts/vercel-static-build.cjs`). It copies the frozen vanilla app to
+  `dist/` and runs the asset-reference audit. **Do not replace this with the Vite
+  build until the React app is the intended production app** — `vite build`
+  flattens `public/` to the root and breaks every `public/images|sounds|videos/...`
+  reference the frozen app relies on.
+
+To flip production to the React app deliberately (once ready):
+
+```jsonc
+// vercel.json
+{
+  "buildCommand": "npm run build:react",
+  "outputDirectory": "dist"
+}
+```
+
+### Bundle Analysis
+
+```bash
+npm run analyze   # Emits dist/bundle-report.html (treemap, gzip + brotli sizes)
+```
+
+## Build Optimizations
+
+- **Code splitting** — every sidebar view is `React.lazy`-loaded in `src/App.tsx`,
+  so each screen ships as its own chunk and downloads on navigation.
+- **Vendor chunking** — `vite.config.ts` splits `react`/`react-dom`, `@supabase/supabase-js`,
+  and `chart.js` into stable long-cache chunks.
+- **Production hardening** — no source maps in production, minified via esbuild,
+  and a hard per-chunk size budget (1 MB) that fails the build if exceeded.
+
+## Project Structure
+
+```
+learn-with-Archie/
+├── public/                  # Static assets (mascot Lottie/SVG)
+├── src/
+│   ├── components/
+│   │   ├── ArchieMascot.tsx # State-driven mascot
+│   │   └── SignUpView.tsx   # Auth view
+│   ├── data/
+│   │   └── curriculum.ts    # TYT/AYT curriculum DAG
+│   ├── lib/
+│   │   ├── bktEngine.ts     # Bayesian Knowledge Tracing
+│   │   ├── dagEngine.ts     # Curriculum DAG engine
+│   │   ├── osymScoreEngine.ts # ÖSYM score prediction
+│   │   ├── sm2Engine.ts     # SM-2 spaced repetition
+│   │   ├── supabase.ts      # Supabase client & auth
+│   │   └── syncQueue.ts     # IndexedDB sync queue
+│   ├── types/
+│   │   └── index.ts         # Shared TypeScript types
+│   ├── App.tsx              # Root component
+│   ├── main.tsx             # Entry point
+│   └── styles.css           # Deep Marine theme
+├── .env.example
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+
+## Design System (Deep Marine)
+
+| Token | Value |
+|-------|-------|
+| Canvas | `#070F1E` |
+| Containers | `#0F213A` |
+| Accent Primary | `#00D8F6` |
+| Error/Alert | `#FF5864` |
+| Text | `#F8FAFC` |
+| Muted Text | `#94A3B8` |

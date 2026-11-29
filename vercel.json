@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/vercel-static-build.cjs",
+  "installCommand": "echo 'static site - kurulum yok'",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "functions": {
+    "api/debug-thinking.js": {
+      "maxDuration": 30
+    }
+  }
+}

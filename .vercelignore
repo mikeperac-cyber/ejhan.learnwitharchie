@@ -1,0 +1,18 @@
+# Vercel: don't upload local build artifacts or deps — Vercel runs the static build
+# (node scripts/vercel-static-build.cjs, zero deps) itself; api/ is kept as serverless functions.
+node_modules/
+dist/
+.git/
+.vscode/
+.playwright-mcp/
+.freebuff/
+.kilo/
+*.log
+npm-debug.log*
+profile-*.png
+whiteboard-eraser-test.png
+*.backup
+index.old.html
+add-subtopics.*
+replace_*.py
+new_*.txt

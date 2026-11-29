@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck (React app)
+        run: npm run typecheck
+
+      - name: Lint (React app)
+        run: npm run lint
+
+      - name: Curriculum sync check (vanilla vs canonical)
+        run: npm run audit:curriculum
+
+      # Build the React/TS app to catch build-time regressions in src/.
+      - name: Build React app
+        run: npm run build:react
+
+      # Build the frozen vanilla app exactly as Vercel does, and verify the
+      # currently-deployed artifact still compiles. This guards production.
+      - name: Build static (Vercel-equivalent) app
+        run: npm run build:static
