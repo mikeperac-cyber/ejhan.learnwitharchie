@@ -34,6 +34,7 @@ import {
   type WrongBookEntry,
 } from '../lib/wrongBookStore';
 import { initVoiceSupport, speakTurkish, stopSpeaking } from '../lib/speech';
+import { addToSemanticCache, findSemanticCacheHit } from '../lib/semanticCache';
 import { ArchieMascot } from './ArchieMascot';
 import { Whiteboard } from './Whiteboard';
 import { getAiAuthorizationHeader } from '../lib/supabase';
@@ -343,6 +344,21 @@ export function AiTeacherView(): ReactElement {
       return;
     }
 
+    // 3b. Semantic cache: fuzzy-match similar past questions ($0 cost)
+    const semanticReply = findSemanticCacheHit(query);
+    if (semanticReply) {
+      const archieMsg: ChatMessage = {
+        id: nextMsgId(),
+        sender: 'archie',
+        text: semanticReply,
+        timestamp: formatCurrentTime(),
+        cached: true,
+      };
+      setMessages((prev) => [...prev, archieMsg]);
+      speakTurkish(semanticReply);
+      return;
+    }
+
     // 4. Check Gamified Daily AI Energy Budget (Build AI-5)
     if (!consumeAiEnergy(1)) {
       setAiEnergy(getAiEnergy());
@@ -398,6 +414,7 @@ export function AiTeacherView(): ReactElement {
           : 'Sence bu durumda temel değişkenleri birbirine bağlayan ilke ne olabilir?');
 
       setCachedAiResponse(cacheKey, reply);
+      addToSemanticCache(query, reply);
 
       const archieMsg: ChatMessage = {
         id: nextMsgId(),

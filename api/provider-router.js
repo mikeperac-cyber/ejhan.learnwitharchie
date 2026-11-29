@@ -43,7 +43,22 @@ const PROVIDERS = {
 };
 
 const PROVIDER_TIMEOUT_MS = 7000;
-const FALLBACK_ORDER = ['llmtr', 'groq', 'deepseek'];
+// Cheapest-first default: Groq (~10-13x cheaper than LLMTR) absorbs most traffic;
+// DeepSeek is the mid-price fallback; LLMTR is the last resort.
+// Override with AI_PROVIDER_ORDER="llmtr,groq,deepseek" (or any subset/order).
+const DEFAULT_PROVIDER_ORDER = ['groq', 'deepseek', 'llmtr'];
+
+function configuredProviderOrder() {
+  const raw = process.env.AI_PROVIDER_ORDER;
+  if (raw) {
+    const ids = raw
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => PROVIDERS[id]);
+    if (ids.length > 0) return ids;
+  }
+  return DEFAULT_PROVIDER_ORDER;
+}
 
 function getUserMessage(messages) {
   return [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -72,10 +87,8 @@ function getProviderBaseUrl(provider) {
   return (process.env[provider.baseUrlEnv] || provider.defaultBaseUrl).replace(/\/+$/, '');
 }
 
-function providerChainFor(mode, messages, apiKeyOverride) {
-  const preferred = determineProvider(mode, messages);
-  const fallbackOrder = [preferred, ...FALLBACK_ORDER.filter((id) => id !== preferred)];
-  return fallbackOrder
+function providerChainFor(apiKeyOverride) {
+  return configuredProviderOrder()
     .map((id) => PROVIDERS[id])
     .filter((provider) => Boolean(getProviderKey(provider, apiKeyOverride)));
 }
@@ -219,7 +232,7 @@ export async function callRoutedModel({
   userId = null,
   apiKeyOverride,
 }) {
-  const chain = providerChainFor(mode, messages, apiKeyOverride);
+  const chain = providerChainFor(apiKeyOverride);
   if (chain.length === 0) {
     const error = new Error('No AI provider API key is configured.');
     error.code = 'NO_API_KEY';

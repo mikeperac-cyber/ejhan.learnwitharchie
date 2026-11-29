@@ -32,6 +32,7 @@ import {
   setCachedAiResponse,
   type MicroQuizItem,
 } from '../lib/aiRouter';
+import { addToSemanticCache, findSemanticCacheHit } from '../lib/semanticCache';
 import {
   fragileLabel,
   getSolvedWrongCount,
@@ -816,6 +817,15 @@ export function StudyView({ onMascotState, onNavigate }: StudyViewProps): ReactE
       return;
     }
 
+    // Fuzzy-match a semantically similar past debrief ($0 cost)
+    const semanticKey = `${q.prompt} ${userAnswer}`;
+    const semanticHint = findSemanticCacheHit(semanticKey);
+    if (semanticHint) {
+      setDebriefHint(semanticHint);
+      setIsAiDebriefLoaded(true);
+      return;
+    }
+
     if (!consumeAiEnergy(1)) {
       setDebriefHint((prev) =>
         `${prev ? prev + '\n\n' : ''}⚡ Günlük AI enerjin doldu! Pomodoro tamamlayarak (+5⚡) veya SM-2 tekrarı yaparak (+3⚡) enerji kazanabilirsin.`
@@ -845,6 +855,7 @@ export function StudyView({ onMascotState, onNavigate }: StudyViewProps): ReactE
         if (data?.hint) {
           setDebriefHint(data.hint);
           setCachedAiResponse(cacheKey, data.hint);
+          addToSemanticCache(semanticKey, data.hint);
           setIsAiDebriefLoaded(true);
         }
       })

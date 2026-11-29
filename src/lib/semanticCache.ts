@@ -80,8 +80,11 @@ export function calculateEditDistanceSimilarity(str1: string, str2: string): num
  * Combined similarity score (average of Jaccard and edit distance)
  */
 export function calculateCombinedSimilarity(str1: string, str2: string): number {
-  const jaccard = calculateJaccardSimilarity(str1, str2);
-  const editDist = calculateEditDistanceSimilarity(str1, str2);
+  // Cap length so the O(m*n) Levenshtein DP stays cheap on long prompts.
+  const a = str1.slice(0, 300);
+  const b = str2.slice(0, 300);
+  const jaccard = calculateJaccardSimilarity(a, b);
+  const editDist = calculateEditDistanceSimilarity(a, b);
   return (jaccard + editDist) / 2;
 }
 

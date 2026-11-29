@@ -6,7 +6,11 @@
 //  - 'micro_quiz_gen': { mode: 'micro_quiz_gen', topicId, topicName, subject?, level?, telemetry? }
 
 import { createHash } from 'node:crypto';
-import { resolveAiAccess } from './ai-guard.js';
+import {
+  getPersistedCacheEntry,
+  resolveAiAccess,
+  setPersistedCacheEntry,
+} from './ai-guard.js';
 import { callRoutedModel } from './provider-router.js';
 
 // Statik sistem istemi öneki (LLM KV Context Caching için sabit ≥64 token önek).
@@ -115,14 +119,23 @@ export function computeCacheKey(payload = {}) {
   return createHash('sha256').update(normalized).digest('hex');
 }
 
-function getCachedResponse(key, now = Date.now()) {
+async function getCachedResponse(key, now = Date.now()) {
   const entry = responseCache.get(key);
-  if (!entry) return null;
-  if (now >= entry.expiresAt) {
+  if (entry) {
+    if (now < entry.expiresAt) {
+      return entry.value;
+    }
     responseCache.delete(key);
-    return null;
   }
-  return entry.value;
+
+  // Fall back to the Supabase-backed cache so cold starts and other
+  // instances still hit entries written by this or another function.
+  const persisted = await getPersistedCacheEntry(key);
+  if (persisted) {
+    responseCache.set(key, { value: persisted, expiresAt: now + CACHE_TTL_MS });
+    return persisted;
+  }
+  return null;
 }
 
 function setCachedResponse(key, value, now = Date.now()) {
@@ -133,6 +146,7 @@ function setCachedResponse(key, value, now = Date.now()) {
     }
   }
   responseCache.set(key, { value, expiresAt: now + CACHE_TTL_MS });
+  void setPersistedCacheEntry(key, value, value?.mode);
 }
 
 function formatTelemetryContext(telemetry) {
@@ -219,7 +233,7 @@ export async function getDebriefHint(arg1, arg2, arg3, arg4, arg5, arg6) {
     correctAnswer: c,
     telemetry,
   });
-  const cached = getCachedResponse(cacheKey);
+  const cached = await getCachedResponse(cacheKey);
   if (cached && typeof cached.hint === 'string') {
     return cached.hint;
   }
@@ -275,7 +289,7 @@ export async function handleAiRequest(body = {}, apiKey = undefined, requestCont
       correctAnswer,
       telemetry,
     });
-    const cached = getCachedResponse(cacheKey);
+    const cached = await getCachedResponse(cacheKey);
     if (cached) {
       return { ...cached, cached: true };
     }
@@ -307,7 +321,7 @@ export async function handleAiRequest(body = {}, apiKey = undefined, requestCont
       telemetry,
       history,
     });
-    const cached = getCachedResponse(cacheKey);
+    const cached = await getCachedResponse(cacheKey);
     if (cached) {
       return { ...cached, cached: true };
     }
@@ -371,7 +385,7 @@ export async function handleAiRequest(body = {}, apiKey = undefined, requestCont
     questionText: `${level}:${subject}:${topicName}`,
     topicId,
   });
-  const cached = getCachedResponse(cacheKey);
+  const cached = await getCachedResponse(cacheKey);
   if (cached) {
     return { ...cached, cached: true };
   }

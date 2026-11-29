@@ -8,7 +8,7 @@ All optimizations have been implemented to achieve an estimated **70-85% reducti
 
 ## Provider routing and monthly budget guard
 
-The API route supports server-side routing across LLMTR Qwen 3.5 4B, Groq GPT-OSS 20B, and DeepSeek Flash. Short single-turn help prefers Groq; Feynman tutoring, quiz generation, and longer or explicitly multi-step tutoring prefer LLMTR. Temporary provider failures fall through to the other configured providers and then DeepSeek.
+The API route supports server-side routing across LLMTR Qwen 3.5 4B, Groq GPT-OSS 20B, and DeepSeek Flash. To minimize cost, the default provider order is **cheapest-first: Groq → DeepSeek → LLMTR** for every mode; temporary provider failures fall through the same chain. Set `AI_PROVIDER_ORDER` (e.g. `llmtr,groq,deepseek`) to restore quality-first routing or restrict providers.
 
 Before calling a provider, the API reserves a conservative estimate against a global monthly ceiling. Supabase functions serialize reservations so concurrent requests cannot all pass the same remaining balance. Successful calls settle against provider-reported token usage; uncertain failed attempts are conservatively charged. The default ceiling is $50 and `AI_MONTHLY_BUDGET_USD` can lower it, with values above $50 capped.
 

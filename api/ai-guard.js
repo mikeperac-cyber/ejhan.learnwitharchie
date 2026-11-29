@@ -158,6 +158,63 @@ export async function settleAiBudget({
   }
 }
 
+const PERSISTED_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Read a persisted AI response cache entry (survives serverless cold starts
+ * and is shared across instances/users). Returns the parsed JSON payload or null.
+ */
+export async function getPersistedCacheEntry(cacheKey) {
+  if (!getSupabaseConfig() || !cacheKey) return null;
+
+  const params = new URLSearchParams({
+    select: 'response,expires_at',
+    cache_key: `eq.${cacheKey}`,
+    limit: '1',
+  });
+  let rows;
+  try {
+    rows = await supabaseRest(`/rest/v1/ai_response_cache?${params.toString()}`);
+  } catch {
+    return null;
+  }
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row?.response) return null;
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) return null;
+
+  try {
+    return JSON.parse(row.response);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Write a response cache entry to Supabase. Fire-and-forget safe: failures are
+ * swallowed so caching never breaks a request. Duplicate keys are ignored
+ * (cache_key is UNIQUE; first writer wins).
+ */
+export async function setPersistedCacheEntry(cacheKey, payload, mode, topicId) {
+  if (!getSupabaseConfig() || !cacheKey) return;
+
+  try {
+    await supabaseRest('/rest/v1/ai_response_cache', {
+      method: 'POST',
+      body: {
+        cache_key: cacheKey,
+        response: JSON.stringify(payload),
+        mode: mode || 'debrief',
+        topic_id: topicId || null,
+        expires_at: new Date(Date.now() + PERSISTED_CACHE_TTL_MS).toISOString(),
+        hit_count: 1,
+        last_hit_at: new Date().toISOString(),
+      },
+    });
+  } catch {
+    // Cache write failures must never affect the request path.
+  }
+}
+
 export async function releaseAiBudget(reservationId) {
   if (!getSupabaseConfig()) {
     throw createGuardError('AI budget guard is unavailable.', 'BUDGET_GUARD_UNAVAILABLE');
