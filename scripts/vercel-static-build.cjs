@@ -15,19 +15,12 @@ const OUT = path.join(ROOT, 'dist');
 
 const EXCLUDE = new Set([
   'node_modules', '.git', '.vercel', 'dist', 'src', 'supabase', 'api',
-  '.vscode', 'scripts', 'package.json', 'package-lock.json',
+  '.vscode', 'scripts', 'docs', 'package.json', 'package-lock.json',
   'tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json',
   'vite.config.ts', '.gitignore', '.vercelignore', 'vercel.json',
-  'README.md', 'TODO.md', '.env.example', 'index.old.html',
+  'README.md', 'TODO.md', '.env.example', 'LICENSE',
   'API_COST_OPTIMIZATIONS.md',
   'index.react.html', 'eslint.config.js',
-  'styles.css.backup', 'whiteboard-eraser-test.png',
-  'profile-bottom.png', 'profile-full.png', 'profile-metacognition.png',
-  'profile-radar.png', 'profile-scrolled.png',
-  'add-subtopics.cjs', 'add-subtopics.js',
-  'replace_buttons.py', 'replace_colors.py',
-  'new_dark.txt', 'new_root.txt',
-  'audit-assets.cjs', 'audit-bare.cjs',
   'curriculum-data.d.ts',
 ]);
 
@@ -35,7 +28,6 @@ function isExcluded(name) {
   if (EXCLUDE.has(name)) return true;
   if (name.startsWith('.') && name !== '.env.example') return true; // .freebuff vb.
   if (name.startsWith('audit-')) return true;
-  if (name.startsWith('profile-') && name.endsWith('.png')) return true;
   if (name.endsWith('.backup')) return true;
   return false;
 }

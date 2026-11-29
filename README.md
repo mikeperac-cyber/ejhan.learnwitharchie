@@ -35,7 +35,20 @@ Rules:
 - **IndexedDB** for offline-first local storage
 - **Deep Marine** design system
 
+## Screenshots
+
+| Study Dashboard | Profile Analytics |
+|---|---|
+| ![Study view](docs/screenshots/profile-full.png) | ![Profile radar](docs/screenshots/profile-radar.png) |
+
+Additional captures: [metacognition](docs/screenshots/profile-metacognition.png) · [scrolled](docs/screenshots/profile-scrolled.png) · [bottom](docs/screenshots/profile-bottom.png)
+
 ## Features
+
+### 0. Static Question Bank (`src/data/questionBank.ts`)
+- ~100 original YKS-style practice questions across all ten subjects (Matematik, Geometri, Fizik, Kimya, Biyoloji, Edebiyat, Tarih, Coğrafya, Felsefe, Din), each with 5 options, explanation, and Socratic hint.
+- Keyword-matched against topic/subtopic names so questions land on the right unit; deterministic rotation avoids repetition.
+- Served **before** any AI call: real questions at $0 cost and 0ms latency — the single biggest lever on free-tier API spend.
 
 ### 1. Curriculum DAG Engine (`src/lib/dagEngine.ts`)
 - Models TYT/AYT subject relationships as a Directed Acyclic Graph
@@ -74,6 +87,7 @@ Rules:
 All AI features are designed so that **most interactions never reach a paid LLM**:
 
 - **Static knowledge base** — 100+ pre-written Socratic hints and suggestion responses serve common questions at $0 cost and 0ms latency.
+- **Static question bank** — ~100 real YKS-style questions per subject pool serve quizzes before any AI generation; AI micro-quizzes only fill gaps the bank doesn't cover.
 - **Local quiz generation** — `generateLocalMicroQuiz()` produces curriculum-grounded practice questions offline when the AI energy budget is exhausted.
 - **Three-tier client cache** — exact-match localStorage → Supabase `ai_response_cache` (shared across users) → server-side SHA-256 cache persisted to the same table (survives serverless cold starts).
 - **Semantic cache** — fuzzy (Jaccard + Levenshtein) matching catches paraphrased questions before any API call.

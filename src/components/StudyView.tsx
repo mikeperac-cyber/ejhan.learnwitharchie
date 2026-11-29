@@ -32,6 +32,7 @@ import {
   setCachedAiResponse,
   type MicroQuizItem,
 } from '../lib/aiRouter';
+import { getBankQuestions } from '../data/questionBank';
 import { addToSemanticCache, findSemanticCacheHit } from '../lib/semanticCache';
 import {
   fragileLabel,
@@ -656,6 +657,25 @@ export function StudyView({ onMascotState, onNavigate }: StudyViewProps): ReactE
       } catch {
         // Proceed to fresh generation
       }
+    }
+
+    // Static question bank: real YKS-style questions at $0 cost and 0ms
+    // latency. Only falls through to AI/local generation when the bank has
+    // no coverage for this subject.
+    const bankItems = getBankQuestions(node?.subject, node?.name, 5);
+    if (bankItems.length >= 3) {
+      startQuiz(
+        id,
+        bankItems.map((item) => ({
+          prompt: item.question,
+          options: item.options,
+          answerIndex: item.correctIndex,
+          explanation: item.explanation,
+          socraticHint: item.socraticHint,
+        })),
+        false
+      );
+      return;
     }
 
     if (!consumeAiEnergy(1)) {
