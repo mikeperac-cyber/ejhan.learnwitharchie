@@ -64,6 +64,25 @@ Rules:
 - Session persistence in `App.tsx`
 - PostgreSQL RLS-compatible database client
 
+### 8. Zero-Cost-First AI Architecture (`src/lib/aiRouter.ts`, `api/`)
+All AI features are designed so that **most interactions never reach a paid LLM**:
+
+- **Static knowledge base** — 100+ pre-written Socratic hints and suggestion responses serve common questions at $0 cost and 0ms latency.
+- **Local quiz generation** — `generateLocalMicroQuiz()` produces curriculum-grounded practice questions offline when the AI energy budget is exhausted.
+- **Three-tier client cache** — exact-match localStorage → Supabase `ai_response_cache` (shared across users) → server-side SHA-256 cache persisted to the same table (survives serverless cold starts).
+- **Semantic cache** — fuzzy (Jaccard + Levenshtein) matching catches paraphrased questions before any API call.
+- **Gamified energy budget** — free users get 10 deep-AI requests/day, recharged by Pomodoro sessions and SM-2 reviews (`userTier.ts`).
+- **Cheapest-first provider routing** (`api/provider-router.js`) — Groq → DeepSeek → LLMTR by default (~10x cheaper than routing everything to the premium model); `AI_PROVIDER_ORDER` env overrides.
+- **Fail-closed monthly budget guard** (`api/ai-guard.js` + `supabase/migrations/`) — atomic Supabase RPC reservations cap total spend (`AI_MONTHLY_BUDGET_USD`, default $50); when exhausted, cached and local content keep working.
+
+## Testing
+
+```bash
+node scripts/test-ai-and-optimizations.mjs   # 15 deep verification tests (API modes, caching, engines, sync queue)
+node scripts/test-ecosystem.mjs              # Creature/ecosystem state-machine tests
+npm run audit:curriculum                     # Vanilla vs canonical curriculum drift check
+```
+
 ## Getting Started
 
 ### Prerequisites
@@ -170,12 +189,16 @@ learn-with-Archie/
 │   ├── data/
 │   │   └── curriculum.ts    # TYT/AYT curriculum DAG
 │   ├── lib/
+│   │   ├── aiRouter.ts      # Zero-cost-first AI router & caches
 │   │   ├── bktEngine.ts     # Bayesian Knowledge Tracing
 │   │   ├── dagEngine.ts     # Curriculum DAG engine
 │   │   ├── osymScoreEngine.ts # ÖSYM score prediction
+│   │   ├── semanticCache.ts # Fuzzy-match response cache
 │   │   ├── sm2Engine.ts     # SM-2 spaced repetition
 │   │   ├── supabase.ts      # Supabase client & auth
-│   │   └── syncQueue.ts     # IndexedDB sync queue
+│   │   ├── supabaseCache.ts # Persistent AI response cache
+│   │   ├── syncQueue.ts     # IndexedDB sync queue
+│   │   └── userTier.ts      # Tiered AI energy & rate limits
 │   ├── types/
 │   │   └── index.ts         # Shared TypeScript types
 │   ├── App.tsx              # Root component
