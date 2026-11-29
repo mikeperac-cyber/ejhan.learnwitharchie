@@ -3450,3 +3450,135 @@ body {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }
+
+/* ===== Study Content Panel (konu anlatimi + odevi) ===== */
+#root .study-content-panel {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(15, 33, 58, 0.6);
+  border: 1px solid rgba(0, 216, 246, 0.18);
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+#root .study-content-panel-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+#root .study-content-panel-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+#root .study-content-section {
+  margin-bottom: 12px;
+}
+
+#root .study-content-section-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #00d8f6;
+  margin-bottom: 4px;
+}
+
+#root .study-content-section-body {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.55;
+  margin: 0;
+}
+
+#root .study-content-block {
+  margin-top: 10px;
+}
+
+#root .study-content-block-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+#root .study-content-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+#root .study-homework-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#root .study-homework-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#root .study-homework-task-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 216, 246, 0.15);
+  color: #00d8f6;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+#root .study-homework-task-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+#root .study-homework-task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+#root .study-homework-task-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+#root .study-homework-task-time {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+#root .study-homework-task-detail {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+#root .study-homework-quiz-btn {
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+
+#root .study-homework-q-options {
+  font-size: 0.75rem;
+  color: var(--muted);
+}

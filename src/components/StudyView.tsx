@@ -33,6 +33,7 @@ import {
   type MicroQuizItem,
 } from '../lib/aiRouter';
 import { getBankQuestions } from '../data/questionBank';
+import StudyContentPanel from './StudyContentPanel';
 import { addToSemanticCache, findSemanticCacheHit } from '../lib/semanticCache';
 import {
   fragileLabel,
@@ -537,6 +538,7 @@ function computeDaysUntil(isoDate: string): number {
 }
 
 export function StudyView({ onMascotState, onNavigate }: StudyViewProps): ReactElement {
+  const [studyPanelMode, setStudyPanelMode] = useState<'none' | 'content' | 'homework'>('none');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('ayt-mat-turev');
   const [level, setLevel] = useState<ExamLevel>('AYT');
   const [selectedSubject, setSelectedSubject] = useState<SubjectCategory | null>(
@@ -1077,7 +1079,45 @@ export function StudyView({ onMascotState, onNavigate }: StudyViewProps): ReactE
                   ? '⏳ Mikro-Quiz Hazırlanıyor...'
                   : '✨ AI ile Alt Başlığa Özel 3 Soru Üret'}
               </button>
+              <button
+                type="button"
+                className="study-start-btn"
+                onClick={() =>
+                  setStudyPanelMode((m) => (m === 'content' ? 'none' : 'content'))
+                }
+                style={{
+                  background:
+                    studyPanelMode === 'content'
+                      ? 'linear-gradient(135deg, #0ea5e9, #6366f1)'
+                      : undefined,
+                }}
+              >
+                📖 Konu Anlatımı
+              </button>
+              <button
+                type="button"
+                className="study-start-btn"
+                onClick={() =>
+                  setStudyPanelMode((m) => (m === 'homework' ? 'none' : 'homework'))
+                }
+                style={{
+                  background:
+                    studyPanelMode === 'homework'
+                      ? 'linear-gradient(135deg, #0ea5e9, #6366f1)'
+                      : undefined,
+                }}
+              >
+                📝 Ödev Alıştırması
+              </button>
             </div>
+          )}
+
+          {(selectedSubtopic || selectedMainTopic) && studyPanelMode !== 'none' && (
+            <StudyContentPanel
+              mode={studyPanelMode}
+              topic={selectedSubtopic ?? selectedMainTopic ?? undefined}
+              onStartQuiz={(tid) => startQuiz(tid)}
+            />
           )}
         </div>
       )}

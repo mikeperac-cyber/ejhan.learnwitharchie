@@ -46,9 +46,13 @@ Additional captures: [metacognition](docs/screenshots/profile-metacognition.png)
 ## Features
 
 ### 0. Static Question Bank (`src/data/questionBank.ts`)
-- ~100 original YKS-style practice questions across all ten subjects (Matematik, Geometri, Fizik, Kimya, Biyoloji, Edebiyat, Tarih, Coğrafya, Felsefe, Din), each with 5 options, explanation, and Socratic hint.
+- ~105 original YKS-style practice questions across all ten subjects (Matematik, Geometri, Fizik, Kimya, Biyoloji, Edebiyat, Tarih, Coğrafya, Felsefe, Din), each with 5 options, explanation, and Socratic hint.
 - Keyword-matched against topic/subtopic names so questions land on the right unit; deterministic rotation avoids repetition.
 - Served **before** any AI call: real questions at $0 cost and 0ms latency — the single biggest lever on free-tier API spend.
+
+### 0b. Topic Content & Homework (`src/data/topicContent.ts`, `src/lib/homework.ts`)
+- **Konu anlatımı** — curated study explanations for ~60 flagship topics (what it is, how to learn it, exam traps, key points, common mistakes); every other topic gets a structured scaffold generated from curriculum metadata (prerequisites, difficulty, study time), so all 1,027 nodes have study content.
+- **Ödev alıştırması** — `generateHomework()` produces a per-topic assignment: reading task, timed practice quiz (bank questions), Feynman explanation drill, and common-mistakes review. Rendered inline in StudyView via `StudyContentPanel`.
 
 ### 1. Curriculum DAG Engine (`src/lib/dagEngine.ts`)
 - Models TYT/AYT subject relationships as a Directed Acyclic Graph
